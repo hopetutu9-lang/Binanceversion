@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ICT SMC Futures Bot</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121a2d;--line:#26334c;--muted:#9aa9c2;--green:#35d49a;--red:#ff667a;--blue:#79aaff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eef3ff;font:14px Inter,system-ui,Arial}header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:19px;margin:0}h2{font-size:15px;margin:0 0 14px}.muted{color:var(--muted)}main{max-width:1250px;margin:auto;padding:22px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:16px}.panel{margin-top:14px}.metric{font-size:23px;font-weight:700;margin-top:8px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.btn{border:0;border-radius:8px;padding:10px 14px;background:#29436d;color:white;font-weight:650;cursor:pointer}.btn.green{background:#087c5b}.btn.red{background:#9d2f42}.btn.gray{background:#35415a}.btn:disabled{opacity:.45;cursor:not-allowed}input,select,textarea{background:#0b1325;color:white;border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;margin:5px 0 12px}label{display:block;color:var(--muted);font-size:12px}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:12px}th{color:var(--muted)}.scroll{overflow:auto}.tag{padding:4px 8px;border-radius:20px;background:#26334c;color:#b9c9e5;font-size:11px}.buy{color:var(--green)}.sell{color:var(--red)}.hidden{display:none!important}.login{max-width:380px;margin:9vh auto}.notice{padding:10px;border:1px solid #6c5524;background:#2a2417;border-radius:8px;color:#f4d58a;margin-bottom:14px}.status{font-size:12px;color:var(--muted)}.formgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.logs{max-height:220px;overflow:auto;font:12px ui-monospace,monospace;color:#b5c3dc}.logs div{padding:6px 0;border-bottom:1px solid var(--line)}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr 1fr}}@media(max-width:520px){main{padding:12px}.grid{grid-template-columns:1fr 1fr}.formgrid{grid-template-columns:1fr}header{padding:14px}}
+</style>
+</head>
+<body>
+<section id="login" class="login card">
+<h1>Binance ICT + SMC Bot</h1><p class="muted">Admin sign in</p>
+<label>Username</label><input id="username" autocomplete="username" value="admin">
+<label>Password</label><input id="password" type="password" autocomplete="current-password">
+<button class="btn green" style="width:100%" onclick="login()">Sign in</button><p id="loginError" class="sell"></p>
+</section>
+<div id="app" class="hidden">
+<header><div><h1>◈ BINANCE ICT / SMC FUTURES</h1><div class="status">Automated market scanner & risk-managed execution</div></div><div class="row"><span id="envTag" class="tag">TESTNET</span><button class="btn gray" onclick="refresh()">Refresh</button><button class="btn gray" onclick="logout()">Log out</button></div></header>
+<main>
+<div class="notice">Safety: bot starts stopped. Testnet is the default. Emergency Stop halts new entries; it does not close existing Binance positions. Always verify protective orders directly on Binance.</div>
+<div class="grid">
+<div class="card"><div class="muted">Wallet Balance (USDT)</div><div class="metric" id="balance">—</div></div>
+<div class="card"><div class="muted">Available Margin</div><div class="metric" id="available">—</div></div>
+<div class="card"><div class="muted">Unrealized PnL</div><div class="metric" id="upnl">—</div></div>
+<div class="card"><div class="muted">Bot Status</div><div class="metric" id="botStatus">STOPPED</div></div>
+</div>
+<div class="panel">
+<div class="row between"><h2>Trading Controls</h2><span class="status" id="lastScan">No scan yet</span></div>
+<div class="row"><select id="environment" style="max-width:180px"><option value="testnet">Testnet</option><option value="real">Real</option></select><button class="btn" onclick="setEnv()">Set Environment</button><button class="btn" onclick="scan()">Scan Now</button><button class="btn green" onclick="startBot()">Start Bot</button><button class="btn red" onclick="stopBot()">Stop Bot</button><button class="btn red" onclick="emergency()">Emergency Stop</button></div>
+<p class="status" id="liveNote"></p>
+</div>
+<div class="panel"><h2>API Credentials</h2><p class="muted">Credentials are encrypted server-side. Use Futures-only API keys without withdrawal permission.</p>
+<div class="formgrid"><div><label>Environment</label><select id="credEnv"><option value="testnet">Testnet</option><option value="real">Real</option></select></div><div><label>API Key</label><input id="apiKey" autocomplete="off"></div><div><label>API Secret</label><input id="apiSecret" type="password" autocomplete="new-password"></div></div>
+<div class="row"><button class="btn" onclick="saveKeys()">Save Encrypted Keys</button><button class="btn gray" onclick="testKeys()">Test API Connection</button></div><p id="apiResult" class="status"></p></div>
+<div class="panel"><h2>Risk & Strategy Settings</h2><div class="formgrid">
+<div><label>Risk per trade (%)</label><input id="risk" type="number" min=".1" max="2" step=".1"></div>
+<div><label>Daily loss limit (%)</label><input id="daily" type="number" min=".5" max="5" step=".1"></div>
+<div><label>Maximum open positions</label><input id="maxPos" type="number" min="1" max="10"></div>
+<div><label>Leverage (1–10x)</label><input id="leverage" type="number" min="1" max="10"></div>
+<div><label>Minimum Risk / Reward</label><input id="rr" type="number" min="1" max="5" step=".1"></div>
+<div><label>Timeframe</label><select id="timeframe"><option>5m</option><option>15m</option><option>30m</option><option>1h</option><option>4h</option></select></div>
+</div><label>Symbols (comma separated, e.g. BTCUSDT,ETHUSDT)</label><input id="symbols"><button class="btn" onclick="saveSettings()">Save Settings</button></div>
+<div class="panel"><div class="row between"><h2>ICT + SMC Signals</h2><span class="status">EMA trend · BOS-like break · FVG · liquidity sweep</span></div><div class="scroll"><table><thead><tr><th>Symbol</th><th>Signal</th><th>Price</th><th>Structure</th><th>FVG</th><th>Liquidity sweep</th><th>Stop Loss</th><th>Take Profit</th><th>Reason</th></tr></thead><tbody id="signals"></tbody></table></div></div>
+<div class="panel"><h2>Recent Bot Trades</h2><div class="scroll"><table><thead><tr><th>Time</th><th>Symbol</th><th>Side</th><th>Qty</th><th>Entry</th><th>SL</th><th>TP</th><th>Status</th><th>Environment</th></tr></thead><tbody id="trades"></tbody></table></div></div>
+<div class="panel"><h2>Activity Logs</h2><div id="logs" class="logs"></div></div>
+</main></div>
+<script>
+let token=localStorage.getItem('bot_token')||'';
+const $=id=>document.getElementById(id);
+async function api(url,method='GET',body){const r=await fetch('/api'+url,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({error:'Invalid server response'}));if(!r.ok)throw Error(d.error||'Request failed');return d}
+async function login(){try{const d=await api('/login','POST',{username:$('username').value,password:$('password').value});token=d.token;localStorage.setItem('bot_token',token);$('login').classList.add('hidden');$('app').classList.remove('hidden');refresh()}catch(e){$('loginError').textContent=e.message}}
+function logout(){token='';localStorage.removeItem('bot_token');location.reload()}
+function fmt(v){return Number(v||0).toLocaleString(undefined,{maximumFractionDigits:4})}
+async function refresh(){try{const s=await api('/status');$('app').classList.remove('hidden');$('login').classList.add('hidden');$('environment').value=s.environment;$('credEnv').value=s.environment;$('envTag').textContent=s.environment.toUpperCase();$('botStatus').textContent=s.running?'RUNNING':'STOPPED';$('botStatus').className='metric '+(s.running?'buy':'');$('lastScan').textContent=s.lastScan?'Last scan: '+new Date(s.lastScan).toLocaleString():'No scan yet';$('liveNote').textContent=s.liveEnabled?'Live trading is enabled at server level.':'Live trading is disabled by Railway configuration.';const q=s.settings;$('risk').value=q.riskPercent;$('daily').value=q.maxDailyLossPercent;$('maxPos').value=q.maxOpenPositions;$('leverage').value=q.leverage;$('rr').value=q.minRiskReward;$('timeframe').value=q.timeframe;$('symbols').value=q.symbols.join(',');$('signals').innerHTML=s.signals.map(x=>`<tr><td>${x.symbol}</td><td class="${x.signal==='BUY'?'buy':x.signal==='SELL'?'sell':''}">${x.signal}</td><td>${fmt(x.price)}</td><td>${x.structure||''}</td><td>${x.bullFvg?'Bull':x.bearFvg?'Bear':'—'}</td><td>${x.liquiditySweepLow?'Low sweep':x.liquiditySweepHigh?'High sweep':'—'}</td><td>${fmt(x.stopLoss)}</td><td>${fmt(x.takeProfit)}</td><td>${x.reason||''}</td></tr>`).join('')||'<tr><td colspan="9">No scan results yet</td></tr>';$('trades').innerHTML=s.trades.map(t=>`<tr><td>${new Date(t.at).toLocaleString()}</td><td>${t.symbol}</td><td>${t.side}</td><td>${fmt(t.quantity)}</td><td>${fmt(t.entryPrice)}</td><td>${fmt(t.stopLoss)}</td><td>${fmt(t.takeProfit)}</td><td>${t.status}</td><td>${t.environment}</td></tr>`).join('')||'<tr><td colspan="9">No trades recorded</td></tr>';$('logs').innerHTML=s.logs.map(l=>`<div>[${new Date(l.at).toLocaleString()}] [${l.level}] ${l.message}</div>`).join('');try{const b=await api('/balance');$('balance').textContent=fmt(b.totalWalletBalance);$('available').textContent=fmt(b.availableBalance);$('upnl').textContent=fmt(b.totalUnrealizedProfit)}catch{$('balance').textContent='—';$('available').textContent='—';$('upnl').textContent='—'}}catch(e){if(e.message==='Unauthorized')logout();else alert(e.message)}}
+async function act(url,body){try{const d=await api(url,'POST',body||{});alert(d.message||'Success');refresh()}catch(e){alert(e.message)}}
+function setEnv(){act('/environment',{environment:$('environment').value})}
+function startBot(){if(!confirm('Start automated trading in '+$('environment').value.toUpperCase()+'?'))return;act('/start')}
+function stopBot(){act('/stop')}
+function emergency(){if(!confirm('Emergency stop will stop new entries but will NOT close existing positions. Continue?'))return;act('/emergency-stop')}
+async function scan(){try{await api('/scan','POST',{});refresh()}catch(e){alert(e.message)}}
+async function saveKeys(){try{const d=await api('/credentials','POST',{environment:$('credEnv').value,apiKey:$('apiKey').value,apiSecret:$('apiSecret').value});$('apiKey').value='';$('apiSecret').value='';$('apiResult').textContent=d.message}catch(e){$('apiResult').textContent=e.message}}
+async function testKeys(){try{const d=await api('/test-connection','POST',{environment:$('credEnv').value});$('apiResult').textContent='Connected. Can trade: '+d.canTrade+'; symbols: '+d.symbols}catch(e){$('apiResult').textContent=e.message}}
+function saveSettings(){const symbols=$('symbols').value.split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);act('/settings',{riskPercent:Number($('risk').value),maxDailyLossPercent:Number($('daily').value),maxOpenPositions:Number($('maxPos').value),leverage:Number($('leverage').value),minRiskReward:Number($('rr').value),timeframe:$('timeframe').value,symbols})}
+if(token){$('login').classList.add('hidden');$('app').classList.remove('hidden');refresh()}
+setInterval(()=>{if(token)refresh()},15000);
+</script>
+</body></html>
